@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SI WCPR API</title>
+  <style>
+    :root {
+      --win-bg: #c0c0c0;
+      --win-light: #ffffff;
+      --win-mid: #d4d0c8;
+      --win-dark: #808080;
+      --win-darker: #404040;
+      --win-blue: #0a246a;
+      --win-blue-2: #1f4ea3;
+      --text: #111111;
+      --panel-bg: #bfbfbf;
+      --input-bg: #ffffff;
+      --danger: #8b0000;
+      --success: #1d5f1d;
+      --warning: #8a6d00;
+      --accent-red: #b60000;
+      --accent-yellow: #e0cb7d;
+      --accent-green: #9fcea0;
+      --accent-blue: #c8d7ee;
+    }
+
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; background: #7a7a7a; color: var(--text); overflow: hidden;
+    }
+    .app-window {
+      width: calc(100% - 16px); height: calc(100% - 16px); margin: 8px; background: var(--win-bg);
+      border-top: 2px solid var(--win-light); border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-darker); border-bottom: 2px solid var(--win-darker);
+      display: flex; flex-direction: column; position: relative;
+    }
+    .title-bar, .window-title-mini {
+      background: linear-gradient(90deg, var(--win-blue), var(--win-blue-2)); color: #fff; font-size: 13px; font-weight: bold;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
+    }
+    .title-bar { height: 30px; }
+    .window-title-mini { height: 28px; }
+    .title-controls { display: flex; gap: 4px; }
+    .title-btn {
+      width: 18px; height: 18px; background: var(--win-bg); color: #000; display: flex; align-items: center; justify-content: center;
+      border-top: 1px solid var(--win-light); border-left: 1px solid var(--win-light);
+      border-right: 1px solid var(--win-darker); border-bottom: 1px solid var(--win-darker); font-size: 11px;
+    }
+    .menu-bar {
+      height: 28px; background: var(--win-mid); border-bottom: 1px solid var(--win-dark); display: flex; align-items: center; gap: 2px; padding: 0 6px; font-size: 13px;
+    }
+    .menu-item { padding: 3px 10px; cursor: pointer; }
+    .menu-item:hover { background: #0a246a; color: #fff; }
+    .toolbar {
+      height: 38px; background: var(--win-bg); border-bottom: 1px solid var(--win-dark); display: flex; align-items: center; gap: 8px; padding: 6px;
+    }
+    .status-strip {
+      height: 28px; background: var(--win-bg); border-top: 1px solid var(--win-light); border-bottom: 1px solid var(--win-dark);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 12px;
+    }
+    .content {
+      flex: 1; display: grid; grid-template-columns: 1fr; gap: 6px; padding: 6px; min-height: 0;
+    }
+    .main-list-only { grid-template-columns: 1fr; }
+    .full-panel { min-width: 0; }
+    .subline {
+      font-size: 10px;
+      color: #444;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+    .panel, .login-box, .call-form, .group-box, .mini-box {
+      background: var(--panel-bg);
+      border-top: 2px solid var(--win-light); border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-darker); border-bottom: 2px solid var(--win-darker);
+    }
+    .panel { display: flex; flex-direction: column; min-height: 0; }
+    .panel-header {
+      background: #b0b0b0; border-bottom: 1px solid var(--win-dark); padding: 6px 8px; font-size: 13px; font-weight: bold;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .panel-body { flex: 1; padding: 8px; overflow: auto; font-size: 13px; }
+    .map-placeholder {
+      height: 100%; min-height: 300px; background-image: linear-gradient(#9e9e9e 1px, transparent 1px), linear-gradient(90deg, #9e9e9e 1px, transparent 1px);
+      background-size: 24px 24px; background-color: #cfcfcf; border: 1px inset #8a8a8a; position: relative; display: flex; align-items: center; justify-content: center;
+      color: #3a3a3a; font-weight: bold; text-align: center; padding: 16px;
+    }
+    .map-marker {
+      position: absolute; width: 14px; height: 14px; background: #8b0000; border: 1px solid #fff; border-radius: 50%; box-shadow: 1px 1px 0 #000;
+    }
+    .list-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px inset #8a8a8a; }
+    .list-table th, .list-table td { border: 1px solid #9c9c9c; padding: 5px 6px; text-align: left; font-size: 12px; }
+    .list-table th { background: #dcdcdc; position: sticky; top: 0; }
+    .list-table tr.active { background: inherit; color: inherit; }
+    .phone-display {
+      background: #101010; color: #66ff99; border: 2px inset #6b6b6b; padding: 8px; font-family: "Courier New", monospace; font-size: 20px; letter-spacing: 2px; text-align: center; margin-bottom: 10px;
+    }
+    .phone-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .btn, .key, .login-btn, .mini-btn {
+      background: var(--win-bg); border-top: 2px solid var(--win-light); border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-darker); border-bottom: 2px solid var(--win-darker); padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+    .btn:active, .key:active, .login-btn:active, .mini-btn:active {
+      border-top: 2px solid var(--win-darker); border-left: 2px solid var(--win-darker); border-right: 2px solid var(--win-light); border-bottom: 2px solid var(--win-light);
+    }
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .btn-danger { color: #fff; background: var(--danger); }
+    .btn-success { color: #fff; background: var(--success); }
+    .btn-warning { color: #000; background: #d6b000; }
+    .small-info {
+      margin-top: 10px; background: #efefef; border: 1px inset #8a8a8a; padding: 8px; font-size: 12px; line-height: 1.45;
+    }
+    .bottom-status {
+      height: 26px; border-top: 1px solid var(--win-dark); display: grid; grid-template-columns: 1.2fr 0.8fr 0.6fr 0.8fr; gap: 4px; padding: 4px; background: var(--win-bg); font-size: 12px;
+    }
+    .status-box {
+      border: 1px inset #8a8a8a; display: flex; align-items: center; padding: 0 6px; background: #e5e5e5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .overlay, .call-form-overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .overlay { background: rgba(80,80,80,0.45); z-index: 100; }
+    .call-form-overlay { background: rgba(30,30,30,0.4); z-index: 90; }
+    .login-box { width: 420px; box-shadow: 6px 6px 0 rgba(0,0,0,0.3); }
+    .login-content { padding: 16px; font-size: 13px; }
+    .form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .form-row.inline { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 8px; }
+    .form-row.tight { margin-bottom: 5px; }
+    label { font-size: 11px; font-weight: bold; }
+    input, select, textarea {
+      width: 100%; padding: 4px 6px; border: 2px inset #b5b5b5; background: var(--input-bg); font-size: 12px; resize: vertical;
+    }
+    textarea { min-height: 70px; }
+    .login-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .hidden { display: none !important; }
+
+    .call-form {
+      width: min(1380px, 98vw); height: min(860px, 96vh); display: flex; flex-direction: column; box-shadow: 8px 8px 0 rgba(0,0,0,0.35);
+    }
+    .call-topbar {
+      display: grid; grid-template-columns: 1.1fr 1fr 0.9fr 0.8fr 0.7fr; gap: 6px; padding: 8px; background: #cbcbcb; border-bottom: 1px solid var(--win-dark);
+    }
+    .topcell {
+      background: #e9e9e9; border: 1px inset #9c9c9c; min-height: 42px; padding: 4px 6px; font-size: 11px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .topcell strong { font-size: 12px; }
+    .topcell-input {
+      width: 100%;
+      margin-top: 3px;
+      padding: 3px 5px;
+      border: 2px inset #b5b5b5;
+      background: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .call-toolbar {
+      display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--win-dark); background: #d5d5d5; flex-wrap: wrap;
+    }
+    
+    .call-form-body {
+      flex: 1; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 8px; padding: 8px; background: #c7c7c7;
+    }
+    .form-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .form-sidebar { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .group-box { padding: 8px; background: #d6d6d6; }
+    .group-title {
+      font-size: 11px; font-weight: bold; margin-bottom: 8px; background: #bcbcbc; border: 1px solid #999; padding: 4px 6px; text-transform: uppercase; letter-spacing: .3px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; }
+    .info-toggle { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .toggle-btn {
+      width: 18px; height: 18px; padding: 0; font-size: 12px; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .plain-note { font-size: 11px; color: #333; }
+    .similar-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px inset #8a8a8a; }
+    .similar-table th, .similar-table td {
+      border: 1px solid #9c9c9c; padding: 4px 6px; text-align: left; font-size: 11px;
+    }
+    .similar-table th { background: #dcdcdc; position: sticky; top: 0; }
+    .sidebar-btn {
+      width: 100%; text-align: left; padding: 8px 10px; font-size: 12px; min-height: 34px;
+      background: var(--win-bg);
+      border-top: 2px solid var(--win-light); border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-darker); border-bottom: 2px solid var(--win-darker);
+      cursor: pointer;
+    }
+    .sidebar-btn:active {
+      border-top: 2px solid var(--win-darker); border-left: 2px solid var(--win-darker);
+      border-right: 2px solid var(--win-light); border-bottom: 2px solid var(--win-light);
+    }
+    .sidebar-btn.primary { background: #d8e2f6; }
+    .sidebar-btn.warn { background: #f0df9d; }
+    .sidebar-btn.danger { background: #e4b7b7; }
+
+    .service-line {
+      display: grid;
+      grid-template-columns: 60px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+    .service-label {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .service-logo {
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+      flex: 0 0 60px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      display: block;
+      margin: 0 auto;
+    }
+    .service-select {
+      width: 100%;
+    }
+    .service-status {
+  font-size: 11px;
+  color: #333;
+  margin-top: 4px;
+  line-height: 1.3;
+}
+.service-name {
+      font-size: 12px;
+      font-weight: bold;
+      line-height: 1.15;
+      margin: 0;
+    }
+    .readonly { background: #efefef; }
+    .operator-note { font-size: 11px; color: #333; line-height: 1.35; }
+
+    
+    .incident-tooltip {
+      position: fixed;
+      z-index: 9999;
+      max-width: 420px;
+      min-width: 220px;
+      background: #ffffe1;
+      border: 1px solid #6f6f6f;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.25);
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #111;
+      pointer-events: none;
+      display: none;
+      white-space: pre-wrap;
+    }
+    .incident-tooltip-title {
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+
+    
+    .row-closed {
+      background: #d0d0d0 !important;
+      color: #777 !important;
+    }
+
+
+    @keyframes blinkRedRow {
+      0%, 49% { background: #d40000; color: #ffffff; }
+      50%, 100% { background: #ffd6d6; color: #111111; }
+    }
+    .row-alert {
+      animation: blinkRedRow 1s linear infinite;
+    }
+    .row-closed {
+      background: #d0d0d0 !important;
+      color: #777 !important;
+    }
+    .row-in-progress {
+      background: #e6d29a !important;
+      color: #111 !important;
+    }
+
+    @media (max-width: 1280px) {
+      .call-form-body { grid-template-columns: 1fr; }
+      .call-topbar { grid-template-columns: 1fr 1fr; }
+      .content { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-window">
+    <div class="title-bar">
+      <div>SI WCPR API — System Informatyczny WCPR</div>
+      <div class="title-controls"><div class="title-btn">_</div><div class="title-btn">□</div><div class="title-btn">X</div></div>
+    </div>
+
+    <div class="menu-bar">
+      <div class="menu-item">Plik</div><div class="menu-item">Operator</div><div class="menu-item">Zgłoszenia</div>
+      <div class="menu-item">Telefon</div><div class="menu-item">Mapa</div><div class="menu-item">Raporty</div><div class="menu-item">Pomoc</div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn" id="btnLoginStatus">Operator: niezalogowany</button>
+      <button class="btn" id="btnNowePolaczenie">Symuluj połączenie</button>
+      <button class="btn" id="btnNewIncident">Nowe zgłoszenie</button>
+      <button class="btn" id="btnOpenMapWindow">Mapa</button>
+      <button class="btn" id="btnOpenPhoneWindow">Telefon</button>
+      <button class="btn">Historia</button>
+      <button class="btn">Ustawienia</button>
+    </div>
+
+    <div class="status-strip">
+      <div>Tryb pracy: lokalny | Aktywne zdarzenia: <strong id="activeCountStrip">3</strong></div>
+      <div id="clockBox">Data i czas: --:--:--</div>
+    </div>
+
+    <div class="content main-list-only">
+      <section class="panel full-panel">
+        <div class="panel-header"><span>Lista zgłoszeń</span><span id="activeCountHeader">Aktywne: 3</span></div>
+        <div class="panel-body">
+          <table class="list-table" id="incidentTable">
+            <thead>
+              <tr>
+                <th style="min-width:170px;">ID</th>
+                <th style="min-width:140px;">Data i czas</th>
+                <th style="min-width:120px;">Numer telefonu</th>
+                <th style="min-width:120px;">Stan połączenia</th>
+                <th style="min-width:180px;">Adres</th>
+                <th style="min-width:110px;">Powiat</th>
+                <th style="min-width:110px;">Gmina</th>
+                <th style="min-width:170px;">Kategoria</th>
+                <th style="min-width:70px;">Priorytet</th>
+                <th style="min-width:110px;">PRM</th>
+                <th style="min-width:110px;">PSP</th>
+                <th style="min-width:110px;">Policja</th>
+                <th style="min-width:110px;">Status CPR</th>
+              </tr>
+            </thead>
+            <tbody id="incidentTableBody">
+              <tr class="incident-row" data-description="Zgłaszający informuje o osobie leżącej na podłodze, bez kontaktu słownego. Drzwi do mieszkania otwarte, brak reakcji na wołanie.">
+                <td>ZD/1/SZC/13042026</td>
+                <td>13.04.2026 16:42:11</td>
+                <td>+48 600 123 456</td>
+                <td>Odebrane</td>
+                <td>ul. Kościuszki 10/2</td>
+                <td>gryfiński</td>
+                <td>Gryfino</td>
+                <td><div>Medyczne</div><div class="subline">Osoba nieprzytomna</div></td>
+                <td>P1</td>
+                <td>ZRM Gryfino 01</td>
+                <td>-</td>
+                <td>-</td>
+                <td>Zakończ zdarzenie</td>
+              </tr>
+              <tr class="incident-row" data-description="Widoczny dym wydobywający się z okna budynku mieszkalnego. Na miejscu kilka osób, możliwe zagrożenie dla mieszkańców.">
+                <td>ZD/2/SZC/13042026</td>
+                <td>13.04.2026 16:48:36</td>
+                <td>+48 501 222 999</td>
+                <td>Zakończone</td>
+                <td>ul. Łużycka 21</td>
+                <td>gryfiński</td>
+                <td>Gryfino</td>
+                <td><div>Pożar</div><div class="subline">Pożar budynku</div></td>
+                <td>P1</td>
+                <td>-</td>
+                <td>JRG Gryfino</td>
+                <td>KPP Gryfino</td>
+                <td>Zakończone</td>
+              </tr>
+              <tr class="incident-row" data-description="Zgłoszenie dotyczące głośnej awantury domowej, słychać krzyki i odgłosy uderzeń. Możliwy stan zagrożenia domowników.">
+                <td>ZD/3/SZC/13042026</td>
+                <td>13.04.2026 17:01:04</td>
+                <td>+48 789 456 321</td>
+                <td>Nieodebrane</td>
+                <td>ul. Grunwaldzka 8</td>
+                <td>gryfiński</td>
+                <td>Gryfino</td>
+                <td><div>Zakłócenie porządku</div><div class="subline">Awantura domowa</div></td>
+                <td>P2</td>
+                <td>-</td>
+                <td>-</td>
+                <td>KPP Gryfino</td>
+                <td>Zakończ zdarzenie</td>
+              </tr>
+            </tbody>
+          </table>
+
+          
+        </div>
+      </section>
+    </div>
+
+    <div class="bottom-status">
+      <div class="status-box" id="statusOperator">Operator: niezalogowany - status: wylogowany</div>
+      <div class="status-box">Serwer: lokalny</div>
+      <div class="status-box">Linia: aktywna</div>
+      <div class="status-box">WCPR / API</div>
+    </div>
+
+    <div class="overlay" id="loginOverlay">
+      <div class="login-box">
+        <div class="window-title-mini"><span>Logowanie operatora</span><span>X</span></div>
+        <div class="login-content">
+          <div class="form-row"><label for="operatorName">Imię i nazwisko operatora</label><input type="text" id="operatorName"  /></div>
+          <div class="form-row"><label for="operatorId">Identyfikator operatora</label><input type="text" id="operatorId"  /></div>
+          <div class="form-row"><label for="operatorDesk">Stanowisko</label><select id="operatorDesk"><option value="">Wybierz stanowisko</option><option>Stanowisko 1</option><option>Stanowisko 2</option><option>Stanowisko 3</option><option>Stanowisko 4</option></select></div>
+          <div class="form-row"><label for="operatorShift">Zmiana</label><select id="operatorShift"><option>Dzienna</option><option>Nocna</option></select></div>
+          <div class="login-actions"><button class="login-btn" id="clearLoginBtn">Wyczyść</button><button class="login-btn" id="loginBtn">Zaloguj</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="call-form-overlay hidden" id="callFormOverlay">
+      <div class="call-form">
+        <div class="window-title-mini"><span>Formatka przyjęcia zgłoszenia alarmowego</span><span id="closeFormX" style="cursor:pointer;">X</span></div>
+
+        <div class="call-topbar">
+          <div class="topcell"><span>Numer telefonu</span><input type="text" id="topCaller" value="+48 600 123 456" class="topcell-input" /></div>
+          <div class="topcell"><span>Data / czas przyjęcia</span><strong id="callDateTimeTop">--.--.---- --:--:--</strong></div>
+          <div class="topcell"><span>ID zgłoszenia</span><strong id="incidentIdTop">ZGL-004</strong></div>
+          <div class="topcell"><span>Operator</span><strong id="operatorTop">Brak</strong></div>
+          <div class="topcell"><span>Status</span><strong id="formStatusTop">Nowe</strong></div>
+        </div>
+
+        <div class="call-toolbar">
+          <button class="mini-btn">Zakończ zdarzenie</button>
+          <button class="mini-btn">Zapisz roboczo</button>
+          <button class="mini-btn">Historia numeru</button>
+          <button class="mini-btn">Lokalizacja</button>
+          <button class="mini-btn">Dane abonenta</button>
+          <button class="mini-btn">Powiąż zgłoszenie</button>
+          <button class="mini-btn">Przekazanie do służb</button>
+        </div>
+
+        
+        <div class="call-form-body">
+          <div class="form-main">
+            <div class="group-box">
+              <div class="group-title">Dane adresowe zdarzenia</div>
+              <div class="grid-4">
+                <div class="form-row tight"><label>Powiat</label><input type="text" value="" /></div>
+                <div class="form-row tight"><label>Miejscowość</label><input type="text" value="" /></div>
+                <div class="form-row tight"><label>Ulica</label><input type="text" value="" /></div>
+                <div class="form-row tight"><label>Nr domu</label><input type="text" value="" /></div>
+                <div class="form-row tight"><label>Nr lokalu</label><input type="text" value="" /></div>
+                <div class="form-row tight"><label>Województwo</label>
+<select>
+<option value="">-- wybierz województwo --</option>
+<option>dolnośląskie</option>
+<option>kujawsko-pomorskie</option>
+<option>lubelskie</option>
+<option>lubuskie</option>
+<option>łódzkie</option>
+<option>małopolskie</option>
+<option>mazowieckie</option>
+<option>opolskie</option>
+<option>podkarpackie</option>
+<option>podlaskie</option>
+<option>pomorskie</option>
+<option>śląskie</option>
+<option>świętokrzyskie</option>
+<option>warmińsko-mazurskie</option>
+<option>wielkopolskie</option>
+<option>zachodniopomorskie</option>
+</select>
+</div>
+                <div class="form-row tight"><label>Gmina</label><input type="text" value="" /></div>
+                
+              </div>
+            </div>
+
+            <div class="group-box">
+              <div class="group-title">Informacje dodatkowe</div>
+              <div class="info-toggle">
+                <button class="btn toggle-btn" id="toggleExtraInfo">−</button>
+                <span class="plain-note">Sekcja rozwijana z dodatkowymi danymi lokalizacji.</span>
+              </div>
+              <div class="grid-3" id="extraInfoSection">
+                <div class="form-row tight"><label>Numer drogi</label><input type="text"  /></div>
+                <div class="form-row tight"><label>Kilometr drogi</label><input type="text"  /></div>
+                <div class="form-row tight"><label>Obiekt</label><input type="text"  /></div>
+              </div>
+            </div>
+
+            <div class="group-box">
+              <div class="group-title">Szczegóły zdarzenia</div>
+              <div class="grid-4">
+                <div class="form-row tight">
+                  <label>Kategoria</label>
+                  <select>
+                    <option>Medyczne</option>
+                    <option>Pożar</option>
+                    <option>Wypadek drogowy</option>
+                    <option>Zakłócenie porządku</option>
+                    <option>Inne</option>
+                  </select>
+                </div>
+                <div class="form-row tight">
+                  <label>Podkategoria</label>
+                  <select>
+                    <option>Osoba nieprzytomna</option>
+                    <option>Zasłabnięcie</option>
+                    <option>Kolizja</option>
+                    <option>Pożar budynku</option>
+                  </select>
+                </div>
+                <div class="form-row tight">
+                  <label>Rodzaj zdarzenia</label>
+                  <select>
+                    <option>Zwykłe</option>
+                    <option>Pilne</option>
+                  </select>
+                </div>
+                <div class="form-row tight">
+                  <label>Priorytet</label>
+                  <select>
+                    <option>-</option>
+                    <option>1</option>
+                    <option>2</option>
+                    <option>3</option>
+                    <option>4</option>
+                    <option>5</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row tight">
+                <label>Opis</label>
+                <textarea rows="7" ></textarea>
+              </div>
+            </div>
+
+            <div class="group-box">
+              <div class="group-title">Służby do dysponowania</div>
+              <div class="grid-3">
+                <div class="form-row tight">
+                  <div class="service-line">
+                    <img class="service-logo" src="file:///C:/Users/micha/Desktop/API%20CPR/GRAFIKA/prm-logo.png" alt="PRM" />
+                    <div class="service-label">
+                      <div class="service-name">ZRM / PRM</div>
+                      <select class="service-select">
+                        <option>-- wybierz jednostkę --</option>
+                        <option>ZRM Gryfino 01</option>
+                        <option>ZRM Gryfino 02</option>
+                        <option>PRM Szczecin</option>
+                      </select>
+        <div class="service-status">
+          <div>Przekazane: --:--:--</div>
+          <div>Start obsługi: --:--:--</div>
+        </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row tight">
+                  <div class="service-line">
+                    <img class="service-logo" src="file:///C:/Users/micha/Desktop/API%20CPR/GRAFIKA/psp-logo.png" alt="PSP" />
+                    <div class="service-label">
+                      <div class="service-name">Państwowa Straż Pożarna</div>
+                      <select class="service-select">
+                        <option>-- wybierz jednostkę --</option>
+                        <option>JRG Gryfino</option>
+                        <option>JRG Szczecin</option>
+                        <option>PSP Pyrzyce</option>
+                      </select>
+        <div class="service-status">
+          <div>Przekazane: --:--:--</div>
+          <div>Start obsługi: --:--:--</div>
+        </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row tight">
+                  <div class="service-line">
+                    <img class="service-logo" src="file:///C:/Users/micha/Desktop/API%20CPR/GRAFIKA/policja-logo.png" alt="Policja" />
+                    <div class="service-label">
+                      <div class="service-name">Policja</div>
+                      <select class="service-select">
+                        <option>-- wybierz jednostkę --</option>
+                        <option>KPP Gryfino</option>
+                        <option>KMP Szczecin</option>
+                        <option>KPP Pyrzyce</option>
+                      </select>
+        <div class="service-status">
+          <div>Przekazane: --:--:--</div>
+          <div>Start obsługi: --:--:--</div>
+        </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="group-box">
+              <div class="group-title">Służby pomocnicze</div>
+              <div class="form-row tight">
+                <label><input type="checkbox" id="auxToggle" style="width:auto; margin-right:6px;" /> Służby pomocnicze</label>
+              </div>
+              <div class="form-row tight hidden" id="auxServicesRow">
+                <label>Wpisz służbę / służby</label>
+                <input type="text"  />
+              </div>
+            </div>
+
+            <div class="group-box">
+              
+<div class="group-box">
+  <div class="group-title">Zgłaszający</div>
+  <div class="grid-3">
+    <div class="form-row tight"><label>Imię</label><input type="text"></div>
+    <div class="form-row tight"><label>Nazwisko</label><input type="text"></div>
+    <div class="form-row tight"><label>Nr kontaktowy</label><input type="text"></div>
+  </div>
+
+  <div class="grid-4" style="margin-top:6px;">
+    <label><input type="checkbox" style="width:auto;"> ZRM / PRM</label>
+    <label><input type="checkbox" style="width:auto;"> PSP</label>
+    <label><input type="checkbox" style="width:auto;"> Policja</label>
+    <label><input type="checkbox" style="width:auto;"> Pomocnicze</label>
+  </div>
+
+  <div class="form-row tight" style="margin-top:6px;">
+    <label>Dodatkowe informacje</label>
+    <textarea></textarea>
+  </div>
+</div>
+
+<div class="group-title">Zdarzenia podobne</div>
+              <table class="similar-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Data / czas</th>
+                    <th>Numer telefonu</th>
+                    <th>Adres</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>ZGL-001</td>
+                    <td>13.04.2026 16:02</td>
+                    <td>+48 600 123 456</td>
+                    <td>Gryfino, ul. Kościuszki 10</td>
+                    <td>Przyjęte</td>
+                  </tr>
+                  <tr>
+                    <td>ZGL-003</td>
+                    <td>13.04.2026 16:18</td>
+                    <td>+48 600 123 456</td>
+                    <td>Gryfino, ul. Kościuszki 10/2</td>
+                    <td>Przekazane</td>
+                  </tr>
+                  <tr>
+                    <td>ZGL-007</td>
+                    <td>13.04.2026 16:31</td>
+                    <td>+48 501 222 999</td>
+                    <td>Gryfino, ul. Łużycka 21</td>
+                    <td>W toku</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="form-sidebar">
+            <button class="sidebar-btn">Pokaż mapę</button>
+            <button class="sidebar-btn">Historia</button>
+            <button class="sidebar-btn danger">Zgłoszenie fałszywe</button>
+            <button class="sidebar-btn">Oryginalna treść zgłoszenia</button>
+            <button class="sidebar-btn primary">Wyślij</button>
+            <button class="sidebar-btn">Przekaż do innego operatora</button>
+            <button class="sidebar-btn">Dodaj do istniejącego</button>
+            <button class="sidebar-btn warn" id="saveFormBtn">Zapisz</button>
+            <button class="sidebar-btn" id="closeFormBtn">Zamknij</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    </div>
+  </div>
+
+  
+  
+  <div id="incidentTooltip" class="incident-tooltip"><div class="incident-tooltip-title">Opis</div><div id="incidentTooltipText"></div></div>
+
+  
+  
+  <script>
+    const loginOverlay = document.getElementById('loginOverlay');
+    const callFormOverlay = document.getElementById('callFormOverlay');
+    const loginBtn = document.getElementById('loginBtn');
+    const clearLoginBtn = document.getElementById('clearLoginBtn');
+    const btnLoginStatus = document.getElementById('btnLoginStatus');
+    const statusOperator = document.getElementById('statusOperator');
+    const operatorNameView = document.getElementById('operatorNameView');
+    const operatorDeskView = document.getElementById('operatorDeskView');
+    const phoneDisplay = document.getElementById('phoneDisplay');
+    const odbierzBtn = document.getElementById('odbierzBtn');
+    const btnNowePolaczenie = document.getElementById('btnNowePolaczenie');
+    const btnNewIncident = document.getElementById('btnNewIncident');
+    const btnOpenMapWindow = document.getElementById('btnOpenMapWindow');
+    const btnOpenPhoneWindow = document.getElementById('btnOpenPhoneWindow');
+    const closeFormX = document.getElementById('closeFormX');
+    const closeFormBtn = document.getElementById('closeFormBtn');
+    const saveFormBtn = document.getElementById('saveFormBtn');
+    const clockBox = document.getElementById('clockBox');
+    const callDateTimeTop = document.getElementById('callDateTimeTop');
+    const topCaller = document.getElementById('topCaller');
+    const operatorTop = document.getElementById('operatorTop');
+    const incidentIdTop = document.getElementById('incidentIdTop');
+    const formStatusTop = document.getElementById('formStatusTop');
+    const toggleExtraInfo = document.getElementById('toggleExtraInfo');
+    const extraInfoSection = document.getElementById('extraInfoSection');
+    const auxToggle = document.getElementById('auxToggle');
+    const auxServicesRow = document.getElementById('auxServicesRow');
+    const activeCountStrip = document.getElementById('activeCountStrip');
+    const activeCountHeader = document.getElementById('activeCountHeader');
+    const incidentTooltip = document.getElementById('incidentTooltip');
+    const incidentTooltipText = document.getElementById('incidentTooltipText');
+
+    let incidentCounter = 4;
+    let currentRow = null;
+
+    function formatNow() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const date = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`;
+      const time = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      return `${date} ${time}`;
+    }
+
+    function updateClock() {
+      const stamp = formatNow();
+      if (clockBox) clockBox.textContent = `Data i czas: ${stamp}`;
+      if (callDateTimeTop && callFormOverlay && !callFormOverlay.classList.contains('hidden')) {
+        callDateTimeTop.textContent = stamp;
+      }
+    }
+
+    
+    function applyRowStatusVisual(row) {
+      if (!row || !row.cells[12]) return;
+      const status = row.cells[12].textContent.trim();
+
+      row.classList.remove('row-alert', 'row-closed', 'row-in-progress');
+
+      if (status === 'Zakończ zdarzenie') {
+        row.classList.add('row-alert');
+      } else if (status === 'Zakończone') {
+        row.classList.add('row-closed');
+      } else if (status === 'Obsługiwane') {
+        row.classList.add('row-in-progress');
+      }
+    }
+
+    function applyAllRowStatusVisuals() {
+      document.querySelectorAll('#incidentTableBody tr').forEach(applyRowStatusVisual);
+    }
+
+    function updateActiveCount() {
+      const rows = document.querySelectorAll('#incidentTableBody tr');
+      let active = 0;
+      rows.forEach((row) => {
+        const status = row.cells[12] ? row.cells[12].textContent.trim() : '';
+        if (status && status !== 'Zakończone') active++;
+      });
+      if (activeCountStrip) activeCountStrip.textContent = active;
+      if (activeCountHeader) activeCountHeader.textContent = `Aktywne: ${active}`;
+    }
+
+    function sortByIdDesc() {
+      const tbody = document.getElementById('incidentTableBody');
+      if (!tbody) return;
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      rows.sort((a, b) => {
+        const getNum = (txt) => {
+          const m = txt.match(/ZD\/(\d+)\//);
+          return m ? parseInt(m[1], 10) : 0;
+        };
+        return getNum(b.cells[0].textContent) - getNum(a.cells[0].textContent);
+      });
+      rows.forEach((r) => tbody.appendChild(r));
+    }
+
+    function formatAddress(parts) {
+      const miejscowosc = (parts.miejscowosc || '').trim();
+      const ulica = (parts.ulica || '').trim();
+      const nrDomu = (parts.nrDomu || '').trim();
+      const nrLokalu = (parts.nrLokalu || '').trim();
+      const droga = (parts.droga || '').trim();
+
+      let line = '';
+      if (miejscowosc) line += miejscowosc;
+      const streetBits = [];
+      if (ulica) streetBits.push('ul. ' + ulica);
+
+      let numer = '';
+      if (nrDomu) numer += nrDomu;
+      if (nrLokalu) numer += '/' + nrLokalu;
+      if (numer) streetBits.push(numer);
+
+      if (streetBits.length) line += (line ? ' ' : '') + streetBits.join(' ');
+      if (droga) line += (line ? ', ' : '') + droga;
+      return line || '-';
+    }
+
+    function getFieldValueByLabel(groupTitle, labelText) {
+      const groups = document.querySelectorAll('.group-box');
+      for (const group of groups) {
+        const title = group.querySelector('.group-title');
+        if (!title || title.textContent.trim() !== groupTitle) continue;
+        const rows = group.querySelectorAll('.form-row.tight');
+        for (const row of rows) {
+          const label = row.querySelector('label');
+          const field = row.querySelector('input, select, textarea');
+          if (label && field && label.textContent.trim() === labelText) {
+            return field.value || '';
+          }
+        }
+      }
+      return '';
+    }
+
+    function getActiveRow() {
+      return currentRow || document.querySelector('#incidentTableBody tr.active') || document.querySelector('#incidentTableBody tr');
+    }
+
+    function syncStatusToList(newStatus) {
+      const activeRow = getActiveRow();
+      if (!activeRow) return;
+      if (activeRow.cells[12]) activeRow.cells[12].textContent = newStatus;
+      if (formStatusTop) formStatusTop.textContent = newStatus;
+
+      applyRowStatusVisual(activeRow);
+      updateActiveCount();
+    }
+
+    function updateSelectedRowAddressFromForm() {
+      const activeRow = getActiveRow();
+      if (!activeRow) return;
+      const formatted = formatAddress({
+        miejscowosc: getFieldValueByLabel('Dane adresowe zdarzenia', 'Miejscowość'),
+        ulica: getFieldValueByLabel('Dane adresowe zdarzenia', 'Ulica'),
+        nrDomu: getFieldValueByLabel('Dane adresowe zdarzenia', 'Nr domu'),
+        nrLokalu: getFieldValueByLabel('Dane adresowe zdarzenia', 'Nr lokalu'),
+        droga: getFieldValueByLabel('Informacje dodatkowe', 'Numer drogi')
+      });
+      if (activeRow.cells[4]) activeRow.cells[4].textContent = formatted;
+    }
+
+    
+    function openMapWindow() {
+      const win = window.open('', '_blank', 'width=1200,height=800,resizable=yes,scrollbars=yes');
+      if (!win) return;
+      const content = `<!DOCTYPE html>
+        <html lang="pl">
+        <head>
+          <meta charset="UTF-8">
+          <title>Moduł mapowy API</title>
+          <style>
+            body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#7a7a7a;}
+            .app{margin:8px;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #404040;border-bottom:2px solid #404040;background:#c0c0c0;height:calc(100vh - 16px);display:flex;flex-direction:column;}
+            .bar{height:28px;background:linear-gradient(90deg,#0a246a,#1f4ea3);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-weight:bold;font-size:13px;}
+            .body{flex:1;padding:8px;}
+            .map{height:100%;border:2px inset #8a8a8a;background-image:linear-gradient(#9e9e9e 1px, transparent 1px),linear-gradient(90deg,#9e9e9e 1px, transparent 1px);background-size:24px 24px;background-color:#cfcfcf;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;color:#444;}
+          </style>
+        </head>
+        <body>
+          <div class="app">
+            <div class="bar"><span>Moduł mapowy API</span><span>Widok roboczy</span></div>
+            <div class="body"><div class="map">Tutaj będzie oddzielne okno mapy.</div></div>
+          </div>
+        </body>
+        </html>`;
+      win.document.open();
+      win.document.write(content);
+      win.document.close();
+    }
+
+    function openPhoneWindow() {
+      const win = window.open('', '_blank', 'width=1280,height=860,resizable=yes,scrollbars=yes');
+      if (!win) return;
+      const number = topCaller ? (topCaller.value || '').trim() : '';
+      const operatorText = operatorTop ? operatorTop.textContent : 'Brak';
+      const content = `<!DOCTYPE html>
+        <html lang="pl">
+        <head>
+          <meta charset="UTF-8">
+          <title>Telefon API</title>
+          <style>
+            :root{
+              --win-bg:#c0c0c0; --win-light:#fff; --win-dark:#808080; --win-darker:#404040;
+              --win-blue:#0a246a; --win-blue-2:#1f4ea3; --panel:#d4d0c8; --field:#fff;
+            }
+            *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif;}
+            body{margin:0;background:#7a7a7a;color:#111;overflow:hidden;}
+            .app{margin:8px;height:calc(100vh - 16px);background:var(--win-bg);border-top:2px solid var(--win-light);border-left:2px solid var(--win-light);border-right:2px solid var(--win-darker);border-bottom:2px solid var(--win-darker);display:flex;flex-direction:column;}
+            .title{height:28px;background:linear-gradient(90deg,var(--win-blue),var(--win-blue-2));color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:13px;font-weight:bold;}
+            .menu{height:26px;background:var(--panel);border-bottom:1px solid var(--win-dark);display:flex;align-items:center;gap:10px;padding:0 8px;font-size:12px;}
+            .toolbar{height:34px;background:var(--win-bg);border-bottom:1px solid var(--win-dark);display:flex;align-items:center;gap:6px;padding:4px 6px;flex-wrap:wrap;}
+            .btn{background:var(--win-bg);border-top:2px solid var(--win-light);border-left:2px solid var(--win-light);border-right:2px solid var(--win-darker);border-bottom:2px solid var(--win-darker);padding:4px 10px;font-size:12px;cursor:pointer;}
+            .btn:active{border-top:2px solid var(--win-darker);border-left:2px solid var(--win-darker);border-right:2px solid var(--win-light);border-bottom:2px solid var(--win-light);}
+            .main{flex:1;display:grid;grid-template-columns: 1.45fr 0.95fr 0.8fr;gap:8px;padding:8px;min-height:0;background:#c7c7c7;}
+            .panel{background:#d6d6d6;border-top:2px solid var(--win-light);border-left:2px solid var(--win-light);border-right:2px solid var(--win-darker);border-bottom:2px solid var(--win-darker);display:flex;flex-direction:column;min-height:0;}
+            .head{background:#bcbcbc;border-bottom:1px solid #999;padding:4px 6px;font-size:11px;font-weight:bold;text-transform:uppercase;}
+            .body{padding:8px;overflow:auto;min-height:0;}
+            .display{background:#101010;color:#66ff99;border:2px inset #6b6b6b;padding:10px;font-family:"Courier New",monospace;font-size:24px;letter-spacing:2px;text-align:center;margin-bottom:8px;}
+            .statusbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+            .mini{background:#efefef;border:1px inset #a0a0a0;padding:6px;font-size:11px;min-height:44px;}
+            .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+            .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+            .row{display:flex;flex-direction:column;gap:3px;margin-bottom:6px;}
+            label{font-size:11px;font-weight:bold;}
+            input,select,textarea{width:100%;padding:4px 6px;border:2px inset #b5b5b5;background:var(--field);font-size:12px;}
+            textarea{min-height:84px;resize:vertical;}
+            .info-table{width:100%;border-collapse:collapse;background:#fff;border:1px inset #8a8a8a;}
+            .info-table td,.info-table th{border:1px solid #9c9c9c;padding:4px 6px;font-size:11px;text-align:left;}
+            .info-table th{background:#dcdcdc;}
+            .actions{display:flex;flex-direction:column;gap:6px;}
+            .sidebtn{width:100%;text-align:left;min-height:34px;background:var(--win-bg);border-top:2px solid var(--win-light);border-left:2px solid var(--win-light);border-right:2px solid var(--win-darker);border-bottom:2px solid var(--win-darker);padding:6px 8px;font-size:12px;cursor:pointer;}
+            .sidebtn.alert{background:#e6b2b2;}
+            .sidebtn.call{background:#cfe1a5;}
+            .timeline{height:220px;overflow:auto;background:#fff;border:2px inset #a8a8a8;padding:6px;font-size:11px;line-height:1.4;}
+            .kpd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;}
+            .key{padding:10px 0;background:var(--win-bg);border-top:2px solid var(--win-light);border-left:2px solid var(--win-light);border-right:2px solid var(--win-darker);border-bottom:2px solid var(--win-darker);text-align:center;font-weight:bold;font-size:15px;}
+            .bottom{height:26px;border-top:1px solid var(--win-dark);display:grid;grid-template-columns:1.2fr 0.8fr 0.8fr 1fr;gap:4px;padding:4px;background:var(--win-bg);font-size:12px;}
+            .box{border:1px inset #8a8a8a;display:flex;align-items:center;padding:0 6px;background:#e5e5e5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+          </style>
+        </head>
+        <body>
+          <div class="app">
+            <div class="title"><span>Telefon API — Moduł operatorski</span><span>Linia 1</span></div>
+            <div class="menu"><span>Połączenie</span><span>Historia</span><span>Narzędzia</span><span>Operator</span><span>Pomoc</span></div>
+            <div class="toolbar">
+              <button class="btn">Odbierz</button>
+              <button class="btn">Rozłącz</button>
+              <button class="btn">Przekaż</button>
+              <button class="btn">Hold</button>
+              <button class="btn">Historia numeru</button>
+              <button class="btn">Dane abonenta</button>
+            </div>
+
+            <div class="main">
+              <section class="panel">
+                <div class="head">Połączenie alarmowe</div>
+                <div class="body">
+                  <div class="display">${number || '+48 000 000 000'}</div>
+                  <div class="statusbar">
+                    <div class="mini"><strong>Status linii</strong><br>Połączenie aktywne</div>
+                    <div class="mini"><strong>Czas rozmowy</strong><br>00:00:18</div>
+                  </div>
+
+                  <div class="grid2">
+                    <div class="row"><label>Numer telefonu</label><input type="text" value="${number || ''}"></div>
+                    <div class="row"><label>Numer alternatywny</label><input type="text" value=""></div>
+                    <div class="row"><label>Operator</label><input type="text" value="${operatorText}"></div>
+                    <div class="row"><label>Stanowisko</label><input type="text" value="Telefon API"></div>
+                    <div class="row"><label>Rodzaj połączenia</label><select><option>Głosowe 112</option><option>Przekierowane</option><option>Testowe</option></select></div>
+                    <div class="row"><label>Identyfikacja numeru</label><select><option>Automatyczna</option><option>Ręczna</option></select></div>
+                  </div>
+
+                  <div class="row"><label>Notatka z rozmowy</label><textarea>Tu będzie miejsce na bieżące notatki operatora telefonicznego.</textarea></div>
+
+                  <div class="head" style="margin:8px -8px 8px;">Klawiatura</div>
+                  <div class="kpd">
+                    <div class="key">1</div><div class="key">2</div><div class="key">3</div>
+                    <div class="key">4</div><div class="key">5</div><div class="key">6</div>
+                    <div class="key">7</div><div class="key">8</div><div class="key">9</div>
+                    <div class="key">*</div><div class="key">0</div><div class="key">#</div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="head">Dane techniczne i lokalizacja</div>
+                <div class="body">
+                  <table class="info-table">
+                    <tr><th>Pole</th><th>Wartość</th></tr>
+                    <tr><td>CLI / numer</td><td>${number || '-'}</td></tr>
+                    <tr><td>Źródło danych</td><td>PLI CBD / OST 112</td></tr>
+                    <tr><td>Lokalizacja</td><td>W trakcie ustalania</td></tr>
+                    <tr><td>Województwo</td><td>-</td></tr>
+                    <tr><td>Powiat</td><td>-</td></tr>
+                    <tr><td>Gmina</td><td>-</td></tr>
+                    <tr><td>Adres bazowy</td><td>-</td></tr>
+                    <tr><td>Język połączenia</td><td>PL</td></tr>
+                    <tr><td>Identyfikacja zgłoszenia</td><td>Nowe</td></tr>
+                  </table>
+
+                  <div class="row" style="margin-top:8px;"><label>Uwagi techniczne</label><textarea>Tu będzie miejsce na informacje z systemu telefonicznego, lokalizacyjnego i przekierowań.</textarea></div>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="head">Akcje operatora</div>
+                <div class="body">
+                  <div class="actions">
+                    <button class="sidebtn call">Otwórz formatkę zgłoszenia</button>
+                    <button class="sidebtn">Pokaż historię połączeń</button>
+                    <button class="sidebtn">Zweryfikuj numer</button>
+                    <button class="sidebtn">Lokalizacja numeru</button>
+                    <button class="sidebtn">Dane abonenta</button>
+                    <button class="sidebtn">Dodaj notatkę</button>
+                    <button class="sidebtn">Powiąż z istniejącym</button>
+                    <button class="sidebtn alert">Fałszywe / testowe</button>
+                  </div>
+
+                  <div class="head" style="margin:10px -8px 8px;">Przebieg połączenia</div>
+                  <div class="timeline">
+                    17:04:12 — Zestawiono połączenie na linii 1<br>
+                    17:04:14 — Automatycznie pobrano numer CLI<br>
+                    17:04:18 — Operator rozpoczął wywiad<br>
+                    17:04:25 — Oczekiwanie na uzupełnienie lokalizacji<br>
+                    17:04:34 — Gotowość do przekazania do formatki<br>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="bottom">
+              <div class="box">Operator: ${operatorText || 'Brak'}</div>
+              <div class="box">Linia: aktywna</div>
+              <div class="box">Tryb: 112</div>
+              <div class="box">Telefon API / CPR</div>
+            </div>
+          </div>
+        </body>
+        </html>`;
+      win.document.open();
+      win.document.write(content);
+      win.document.close();
+    }
+
+    function openCallFormFromRow(row = null) {
+      if (row) {
+        currentRow = row;
+        document.querySelectorAll('.incident-row').forEach((r) => r.classList.remove('active'));
+        row.classList.add('active');
+      }
+      const activeRow = getActiveRow();
+
+      if (activeRow) {
+        if (topCaller && activeRow.cells[2]) topCaller.value = activeRow.cells[2].textContent.trim();
+        if (incidentIdTop && activeRow.cells[0]) incidentIdTop.textContent = activeRow.cells[0].textContent.trim();
+        if (formStatusTop && activeRow.cells[12]) formStatusTop.textContent = activeRow.cells[12].textContent.trim();
+      }
+
+      if (callDateTimeTop) callDateTimeTop.textContent = formatNow();
+      if (callFormOverlay) callFormOverlay.classList.remove('hidden');
+    }
+
+    function openCallForm() {
+      openCallFormFromRow(getActiveRow());
+    }
+
+    function closeCallForm() {
+      if (callFormOverlay) callFormOverlay.classList.add('hidden');
+    }
+
+    function showIncidentTooltip(row, event) {
+      if (!incidentTooltip || !incidentTooltipText) return;
+      incidentTooltipText.textContent = (row.dataset.description || 'Brak opisu zgłoszenia.').trim();
+      incidentTooltip.style.display = 'block';
+      moveIncidentTooltip(event);
+    }
+
+    function moveIncidentTooltip(event) {
+      if (!incidentTooltip || incidentTooltip.style.display !== 'block') return;
+      let left = event.clientX + 14;
+      let top = event.clientY + 14;
+      incidentTooltip.style.left = left + 'px';
+      incidentTooltip.style.top = top + 'px';
+
+      const rect = incidentTooltip.getBoundingClientRect();
+      if (left + rect.width > window.innerWidth - 8) left = window.innerWidth - rect.width - 8;
+      if (top + rect.height > window.innerHeight - 8) top = window.innerHeight - rect.height - 8;
+
+      incidentTooltip.style.left = left + 'px';
+      incidentTooltip.style.top = top + 'px';
+    }
+
+    function hideIncidentTooltip() {
+      if (incidentTooltip) incidentTooltip.style.display = 'none';
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    updateActiveCount();
+    sortByIdDesc();
+    applyAllRowStatusVisuals();
+
+    if (loginBtn) {
+      loginBtn.type = 'button';
+      loginBtn.addEventListener('click', () => {
+        const name = (document.getElementById('operatorName')?.value || '').trim();
+        const id = (document.getElementById('operatorId')?.value || '').trim();
+        const desk = (document.getElementById('operatorDesk')?.value || '').trim();
+
+        if (!name || !id || !desk) {
+          alert('Uzupełnij imię i nazwisko, identyfikator oraz stanowisko.');
+          return;
+        }
+
+        if (btnLoginStatus) btnLoginStatus.textContent = `Operator: ${name}`;
+        if (statusOperator) statusOperator.textContent = `Operator: ${name} / ${id} - status: gotowy`;
+        if (operatorNameView) operatorNameView.textContent = name;
+        if (operatorDeskView) operatorDeskView.textContent = desk;
+        if (operatorTop) operatorTop.textContent = `${name} / ${desk}`;
+
+        if (loginOverlay) {
+          loginOverlay.classList.add('hidden');
+          loginOverlay.style.display = 'none';
+        }
+      });
+    }
+
+    if (clearLoginBtn) {
+      clearLoginBtn.type = 'button';
+      clearLoginBtn.addEventListener('click', () => {
+        const operatorName = document.getElementById('operatorName');
+        const operatorId = document.getElementById('operatorId');
+        const operatorDesk = document.getElementById('operatorDesk');
+        const operatorShift = document.getElementById('operatorShift');
+        if (operatorName) operatorName.value = '';
+        if (operatorId) operatorId.value = '';
+        if (operatorDesk) operatorDesk.value = '';
+        if (operatorShift) operatorShift.selectedIndex = 0;
+      });
+    }
+
+    if (odbierzBtn) odbierzBtn.addEventListener('click', openCallForm);
+    if (btnNowePolaczenie) btnNowePolaczenie.addEventListener('click', openCallForm);
+    if (btnNewIncident) btnNewIncident.addEventListener('click', openCallForm);
+
+    if (closeFormX) closeFormX.addEventListener('click', closeCallForm);
+    if (closeFormBtn) closeFormBtn.addEventListener('click', closeCallForm);
+
+    if (saveFormBtn) {
+      saveFormBtn.addEventListener('click', () => {
+        updateSelectedRowAddressFromForm();
+        const activeRow = getActiveRow();
+        const detailsBox = Array.from(document.querySelectorAll('.group-box')).find((box) => {
+          const t = box.querySelector('.group-title');
+          return t && t.textContent.trim() === 'Szczegóły zdarzenia';
+        });
+        if (activeRow && detailsBox) {
+          const textarea = detailsBox.querySelector('textarea');
+          if (textarea) activeRow.dataset.description = textarea.value.trim() || 'Brak opisu zgłoszenia.';
+        }
+        alert('Zgłoszenie zapisane lokalnie w wersji demonstracyjnej.');
+      });
+    }
+
+    if (toggleExtraInfo && extraInfoSection) {
+      toggleExtraInfo.addEventListener('click', () => {
+        extraInfoSection.classList.toggle('hidden');
+        toggleExtraInfo.textContent = extraInfoSection.classList.contains('hidden') ? '+' : '−';
+      });
+    }
+
+    if (auxToggle && auxServicesRow) {
+      auxToggle.addEventListener('change', () => {
+        auxServicesRow.classList.toggle('hidden', !auxToggle.checked);
+      });
+    }
+
+    const closeIncidentButton = Array.from(document.querySelectorAll('.mini-btn')).find((btn) => btn.textContent.trim() === 'Zakończ zdarzenie');
+    if (closeIncidentButton) {
+      closeIncidentButton.addEventListener('click', () => {
+        syncStatusToList('Zakończone');
+      });
+    }
+
+    document.querySelectorAll('.group-box input, .group-box select').forEach((el) => {
+      el.addEventListener('change', () => {
+        if (!callFormOverlay || callFormOverlay.classList.contains('hidden')) return;
+        updateSelectedRowAddressFromForm();
+      });
+    });
+
+    document.querySelectorAll('.incident-row').forEach((row) => {
+      row.addEventListener('dblclick', () => openCallFormFromRow(row));
+      row.addEventListener('click', () => {
+        currentRow = row;
+        document.querySelectorAll('.incident-row').forEach((r) => r.classList.remove('active'));
+        row.classList.add('active');
+      });
+      row.addEventListener('mouseenter', (event) => showIncidentTooltip(row, event));
+      row.addEventListener('mousemove', moveIncidentTooltip);
+      row.addEventListener('mouseleave', hideIncidentTooltip);
+    });
+
+    if (btnOpenMapWindow) btnOpenMapWindow.addEventListener('click', openMapWindow);
+    if (btnOpenPhoneWindow) btnOpenPhoneWindow.addEventListener('click', openPhoneWindow);
+
+    if (topCaller) {
+      topCaller.addEventListener('input', () => {
+        const activeRow = getActiveRow();
+        if (!activeRow || !activeRow.cells[2]) return;
+        activeRow.cells[2].textContent = topCaller.value.trim() || '-';
+      });
+    }
+
+  </script>
+
+
+
+</body>
+</html>
